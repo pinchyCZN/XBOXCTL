@@ -141,6 +141,49 @@ static u16 g_Captured;
 int xb_capture_key(HWND parent, u16 *usage);
 
 /*
+ * CTRL+A IN THE LABEL BOX. The classic edit control - this program has
+ * no common-controls 6 manifest - does not select all on Ctrl+A in a
+ * single-line edit; it beeps. The stick help viewer has the same fix.
+ *
+ * ONE SAVED PROCEDURE SERVES EVERY LABEL BOX, because every one is an
+ * "Edit" and they all share that class's procedure. The label dialogs
+ * are modal, so there is never more than one subclassed box alive.
+ */
+static WNDPROC g_LabelEditProc;
+
+static LRESULT CALLBACK xb_label_edit_proc(HWND w, UINT msg, WPARAM wp,
+                                           LPARAM lp)
+{
+	WNDPROC prev = g_LabelEditProc;
+
+	switch (msg) {
+	case WM_KEYDOWN:
+		if (wp == 'A' && (GetKeyState(VK_CONTROL) & 0x8000) != 0) {
+			/* 0 to -1 is the whole buffer. */
+			SendMessageA(w, EM_SETSEL, 0, -1);
+			return 0;
+		}
+		break;
+
+	case WM_CHAR:
+		/* Ctrl+A ALSO ARRIVES AS CHARACTER 1, and that is the beep. */
+		if (wp == 1) {
+			return 0;
+		}
+		break;
+
+	case WM_NCDESTROY:
+		/* The last message the box gets: hand it back as found. */
+		SetWindowLongPtrA(w, GWLP_WNDPROC, (LONG_PTR)prev);
+		break;
+
+	default:
+		break;
+	}
+	return CallWindowProcA(prev, w, msg, wp, lp);
+}
+
+/*
  * THE LABEL BOX, SHARED BY ALL THREE DIALOGS THAT HAVE ONE - this, the
  * stick and the chord. Same limit, same clean-up, one place.
  *
@@ -149,8 +192,12 @@ int xb_capture_key(HWND parent, u16 *usage);
  */
 void xb_label_to_dialog(HWND dlg, int id, const char *label)
 {
-	SendDlgItemMessageA(dlg, id, EM_LIMITTEXT, XB_LABEL_MAX, 0);
-	SetDlgItemTextA(dlg, id, label);
+	HWND edit = GetDlgItem(dlg, id);
+
+	SendMessageA(edit, EM_LIMITTEXT, XB_LABEL_MAX, 0);
+	SetWindowTextA(edit, label);
+	g_LabelEditProc = (WNDPROC)(LONG_PTR)SetWindowLongPtrA(
+	    edit, GWLP_WNDPROC, (LONG_PTR)xb_label_edit_proc);
 }
 
 void xb_label_from_dialog(HWND dlg, int id, char dst[XB_LABEL_MAX + 1])

@@ -1,0 +1,147 @@
+# XBOXCTL profile - Red Dead Redemption (PC), keyboard + mouse emulation.
+#
+# The PC port only takes XInput pads, so it never sees this one. This
+# profile turns the pad into a keyboard and mouse instead:
+#   left stick  -> W A S D (movement)
+#   right stick -> mouse   (camera / aiming)
+#
+# HOLD L-THUMB (click the left stick in) for layer 2: the right-hand
+# buttons get the less-used keys. Release to return to layer 1.
+# Back is the map; the d-pad follows the game's own gamepad layout.
+
+# LEFT STICK: mode off, so its four directions can be bound to keys.
+# The deadzone is what those directions are tested against - large, so
+# a slight diagonal wobble does not tap a sideways key.
+[stick left]
+mode = off
+deadzone = 12000
+
+# RIGHT STICK: camera. Horizontal turn faster than vertical; quad curve
+# gives fine aim near centre. Raise max_speed if turning feels slow.
+[stick right]
+mode = mouse
+deadzone = 8000
+outer = 32000
+max_speed = 2400
+curve = quad
+gain_x = 128
+gain_y = 72
+invert_y = 0
+smooth_ms = 8
+# Hold full deflection and the turn speeds up - for whipping round.
+accel_threshold = 58000
+accel_rate = 384
+accel_max = 512
+accel_decay = 1024
+
+[layer hold]
+members = lthumb
+
+[layer 1]
+# movement
+lstick_up    -> key w
+lstick_down  -> key s
+lstick_left  -> key a
+lstick_right -> key d
+
+# combat
+ltrigger -> mouse_button 2          # target / zoom
+rtrigger -> mouse_button 1          # fire
+rthumb   -> mouse_button 3          # Dead Eye (middle mouse)
+white    -> key q                   # take cover / paint Dead Eye marker
+black    -> key tab                 # radial weapon menu (hold)
+
+# face buttons
+a -> key lshift                     # run / spur horse (tap to gallop)
+x -> key space                      # jump / detonate
+y -> key r                          # interact, mount, reload, block
+b -> key lctrl                      # crouch / brake
+
+# d-pad - the game's gamepad layout
+dup    -> key h                     # call horse
+dleft  -> key x                     # camera shift (one toggle key)
+ddown  -> key t                     # radar zoom
+dright -> key x                     # camera shift
+
+back  -> key m                      # map
+start -> key escape                 # pause
+
+[layer 2]
+# L-THUMB HELD. Movement, camera, aim and Dead Eye still work here.
+lstick_up    -> key w
+lstick_down  -> key s
+lstick_left  -> key a
+lstick_right -> key d
+ltrigger -> mouse_button 2
+rthumb   -> mouse_button 3
+
+# right hand
+a        -> key e                   # use item
+b        -> key f                   # ground tackle / use item 2
+x        -> key c                   # look behind
+y        -> key v                   # look at
+white    -> key b                   # satchel
+black    -> key lalt                # minigames: look around
+rtrigger -> key y                   # poker: cheat
+
+# d-pad - arrows, for liar's dice and menus
+dup    -> key up
+ddown  -> key down
+dleft  -> key left
+dright -> key right
+
+start -> key enter                  # confirm
+back  -> key rctrl                  # blackjack: skip deal
+
+# ======================================================================
+# LABELS - what each control does in the game, shown in the configurator
+# when its Labels box is ticked. 24 characters at most.
+# ======================================================================
+
+[stick labels]
+left  = Move
+right = Camera / aim
+
+[layer 1 labels]
+lstick_up    = Move forward
+lstick_down  = Move back
+lstick_left  = Move left
+lstick_right = Move right
+ltrigger     = Target / zoom
+rtrigger     = Fire
+rthumb       = Dead Eye
+lthumb       = Hold for layer 2
+white        = Cover / paint marker
+black        = Weapon wheel
+a            = Run / spur horse
+x            = Jump / detonate
+y            = Interact, mount, reload
+b            = Crouch / brake
+dup          = Call horse
+dleft        = Camera shift
+ddown        = Radar zoom
+dright       = Camera shift
+back         = Map
+start        = Pause
+
+[layer 2 labels]
+lstick_up    = Move forward
+lstick_down  = Move back
+lstick_left  = Move left
+lstick_right = Move right
+ltrigger     = Target / zoom
+rthumb       = Dead Eye
+lthumb       = Hold for layer 2
+a            = Use item
+b            = Tackle / use item 2
+x            = Look behind
+y            = Look at
+white        = Satchel
+black        = Minigame look around
+rtrigger     = Poker cheat
+dup          = Dice spots up
+ddown        = Dice spots down
+dleft        = Menu left
+dright       = Menu right
+start        = Confirm
+back         = Blackjack skip deal
