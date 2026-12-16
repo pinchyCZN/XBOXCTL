@@ -23,6 +23,7 @@
 #define IDC_TOGGLELAYER         1010
 #define IDC_RESETPAD            1011
 #define IDC_KEYHELP             1012
+#define IDC_LABELS              1013
 
 /* Binding dialog. */
 #define IDC_CONTROL             1100
@@ -42,6 +43,7 @@
 #define IDC_DELAYLABEL          1114
 #define IDC_HARDLABEL           1115
 #define IDC_CLEAR               1116
+#define IDC_LABEL               1117
 
 /* Capture and new-name dialogs. */
 #define IDC_CAPTURED            1200
@@ -70,6 +72,7 @@
 #define IDC_ST_DEFAULT          1318
 #define IDC_ST_OFF              1319
 #define IDC_ST_TEST             1320
+#define IDC_ST_LABEL            1321
 #define IDD_STICKHELP           108
 #define IDC_SH_TEXT             1330
 
@@ -97,6 +100,7 @@
 #define IDC_CH_DELAY            1430
 #define IDC_CH_PREVIEW          1431
 #define IDC_CH_CLEAR            1432
+#define IDC_CH_LABEL            1433
 
 /*
  * The pad control buttons are created at RUNTIME from a table keyed by

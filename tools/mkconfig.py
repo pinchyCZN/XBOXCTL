@@ -484,6 +484,17 @@ def parse_profile(text):
                     section = "chord"
                     continue
 
+                # [layer N labels] and [stick labels] ARE THE
+                # CONFIGURATOR'S OWN. They are names a person gave the
+                # controls; the driver never sees them and the blob has
+                # nowhere to put them, so they are skipped, not parsed.
+                if ((len(parts) == 3 and parts[0] == "layer" and
+                        parts[2] == "labels") or
+                        (len(parts) == 2 and parts[0] == "stick" and
+                         parts[1] == "labels")):
+                    section = "labels"
+                    continue
+
                 if section == "layer":
                     index = int(parts[1]) - 1
                     if not 0 <= index < MAX_LAYOUTS:
@@ -493,6 +504,9 @@ def parse_profile(text):
                     stick = cfg.sticks[0 if parts[1] == "left" else 1]
                 elif section != "global":
                     raise ValueError("unknown section '%s'" % section)
+                continue
+
+            if section == "labels":
                 continue
 
             if section == "chord":

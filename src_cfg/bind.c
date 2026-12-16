@@ -140,6 +140,27 @@ static u16 g_Captured;
 /* Defined below, with the rest of the dialog entry points. */
 int xb_capture_key(HWND parent, u16 *usage);
 
+/*
+ * THE LABEL BOX, SHARED BY ALL THREE DIALOGS THAT HAVE ONE - this, the
+ * stick and the chord. Same limit, same clean-up, one place.
+ *
+ * EM_LIMITTEXT stops typing and pasting at the limit; xb_label_set
+ * then drops what the profile text cannot carry.
+ */
+void xb_label_to_dialog(HWND dlg, int id, const char *label)
+{
+	SendDlgItemMessageA(dlg, id, EM_LIMITTEXT, XB_LABEL_MAX, 0);
+	SetDlgItemTextA(dlg, id, label);
+}
+
+void xb_label_from_dialog(HWND dlg, int id, char dst[XB_LABEL_MAX + 1])
+{
+	char text[XB_LABEL_MAX + 8];
+
+	GetDlgItemTextA(dlg, id, text, sizeof(text));
+	xb_label_set(dst, text);
+}
+
 static void xb_capture_listen(HWND dlg, int on)
 {
 	RAWINPUTDEVICE rid;
@@ -358,6 +379,8 @@ static INT_PTR CALLBACK xb_bind_proc(HWND dlg, UINT msg, WPARAM wp,
 		snprintf(title, sizeof(title), "%s, layer %u",
 			     xb_source_label(g_Source), (unsigned)(g_Layer + 1));
 		SetDlgItemTextA(dlg, IDC_CONTROL, title);
+		xb_label_to_dialog(dlg, IDC_LABEL,
+		                   g_P->label[g_Layer][g_Source]);
 
 		slot = xb_find_binding(g_P, g_Layer, g_Source);
 
@@ -575,6 +598,15 @@ static INT_PTR CALLBACK xb_bind_proc(HWND dlg, UINT msg, WPARAM wp,
 			 * which controls a binding has taken over from the default
 			 * map, and it has to be rebuilt whenever one changes. */
 			core_config_suppress(&g_P->cfg);
+
+			/*
+			 * THE LABEL LAST, once nothing above can still refuse
+			 * the dialog. It is kept whatever the binding became -
+			 * including none, which is how a control gets a label
+			 * before it is bound.
+			 */
+			xb_label_from_dialog(dlg, IDC_LABEL,
+			                     g_P->label[g_Layer][g_Source]);
 			EndDialog(dlg, 1);
 			return TRUE;
 		}

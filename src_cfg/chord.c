@@ -32,6 +32,9 @@
 
 extern HINSTANCE xb_instance(void);
 extern int       xb_capture_key(HWND parent, u16 *usage);
+extern void      xb_label_to_dialog(HWND dlg, int id, const char *label);
+extern void      xb_label_from_dialog(HWND dlg, int id,
+                                      char dst[XB_LABEL_MAX + 1]);
 extern int       xb_action_is_layer(u8 action);
 
 static xb_profile *g_CP;
@@ -243,6 +246,8 @@ static INT_PTR CALLBACK xb_chord_proc(HWND dlg, UINT msg, WPARAM wp,
 		snprintf(title, sizeof(title), "Chord %u",
 			     (unsigned)(g_CSlot + 1));
 		SetWindowTextA(dlg, title);
+		xb_label_to_dialog(dlg, IDC_CH_LABEL,
+		                   g_CP->label[g_CLayer][XB_LABEL_CHORD_1 + g_CSlot]);
 
 		xb_chord_get(&g_CP->cfg, g_CLayer, g_CSlot, members, &b);
 		for (i = 0; i < CORE_CHORD_MEMBERS; i++) {
@@ -390,6 +395,10 @@ static INT_PTR CALLBACK xb_chord_proc(HWND dlg, UINT msg, WPARAM wp,
 				xb_chord_set(&g_CP->cfg, g_CLayer, g_CSlot,
 						     NULL, NULL);
 				core_config_suppress(&g_CP->cfg);
+				/* A CLEARED CHORD KEEPS ITS LABEL - the label names
+				 * the button, not what happens to be on it. */
+				xb_label_from_dialog(dlg, IDC_CH_LABEL,
+				    g_CP->label[g_CLayer][XB_LABEL_CHORD_1 + g_CSlot]);
 				EndDialog(dlg, 1);
 				return TRUE;
 			}
@@ -435,6 +444,8 @@ static INT_PTR CALLBACK xb_chord_proc(HWND dlg, UINT msg, WPARAM wp,
 			xb_chord_set(&g_CP->cfg, g_CLayer, g_CSlot, members,
 					     b.action != CORE_ACT_NONE ? &b : NULL);
 			core_config_suppress(&g_CP->cfg);
+			xb_label_from_dialog(dlg, IDC_CH_LABEL,
+			    g_CP->label[g_CLayer][XB_LABEL_CHORD_1 + g_CSlot]);
 			EndDialog(dlg, 1);
 			return TRUE;
 		}

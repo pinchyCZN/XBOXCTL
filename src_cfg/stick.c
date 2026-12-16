@@ -21,6 +21,9 @@
 #include "resource.h"
 
 extern HINSTANCE xb_instance(void);
+extern void      xb_label_to_dialog(HWND dlg, int id, const char *label);
+extern void      xb_label_from_dialog(HWND dlg, int id,
+                                      char dst[XB_LABEL_MAX + 1]);
 
 static xb_profile *g_SP;
 static u32         g_Which;     /* 0 left, 1 right */
@@ -579,6 +582,7 @@ static INT_PTR CALLBACK xb_stick_proc(HWND dlg, UINT msg, WPARAM wp,
 			     g_Which == 0 ? "Left" : "Right");
 		SetDlgItemTextA(dlg, IDC_ST_WHICH, title);
 		SetWindowTextA(dlg, title);
+		xb_label_to_dialog(dlg, IDC_ST_LABEL, g_SP->stick_label[g_Which]);
 
 		for (i = 0; XB_STICK_MODES[i].name != NULL; i++) {
 			SendDlgItemMessageA(dlg, IDC_ST_MODE, CB_ADDSTRING, 0,
@@ -718,6 +722,8 @@ static INT_PTR CALLBACK xb_stick_proc(HWND dlg, UINT msg, WPARAM wp,
 				}
 			}
 
+			xb_label_from_dialog(dlg, IDC_ST_LABEL,
+			                     g_SP->stick_label[g_Which]);
 			EndDialog(dlg, 1);
 			return TRUE;
 		}

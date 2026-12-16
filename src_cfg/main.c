@@ -35,6 +35,8 @@ static xb_profile   g_Profile;          /* the one being edited      */
 static char         g_ProfilePath[XB_MAX_PATH];
 static int          g_ProfileLoaded;    /* 0 while "standard" is up  */
 static u32          g_Layer;            /* which layer the pad edits */
+static int          g_ShowLabels;       /* the Labels box, remembered
+                                         * in xbconfig.ini           */
 
 /* Laid out by xb_layout - see RESIZING below. */
 static int  g_BaseW;        /* client size at creation                */
@@ -215,21 +217,66 @@ static u8 xb_cell(u32 index)
 	return XB_PAD_GRID[index / XB_PAD_COLS][index % XB_PAD_COLS];
 }
 
+/*
+ * The label a cell shows when the Labels box is ticked, or NULL when it
+ * has none - and an unlabelled cell then shows its binding as usual, so
+ * ticking the box never hides what a control does.
+ *
+ * LAYER CYCLE AND HOLD HAVE NO LABEL. What they do is change layer;
+ * the caption already says so.
+ */
+static const char *xb_cell_label(u8 cell, char *prefix, u32 prefix_bytes)
+{
+	const char *label;
+
+	if (cell == XB_CELL_STICK_L || cell == XB_CELL_STICK_R) {
+		u32 which = (cell == XB_CELL_STICK_L) ? 0u : 1u;
+
+		label = g_Profile.stick_label[which];
+		snprintf(prefix, prefix_bytes, "%s Stick",
+		         which == 0 ? "Left" : "Right");
+	} else if (cell == XB_CELL_CHORD_1 || cell == XB_CELL_CHORD_2) {
+		u32 slot = (cell == XB_CELL_CHORD_1)
+		           ? XB_CHORD_SLOT_1 : XB_CHORD_SLOT_2;
+
+		label = g_Profile.label[g_Layer][XB_LABEL_CHORD_1 + slot];
+		snprintf(prefix, prefix_bytes, "Chord %u", (unsigned)(slot + 1));
+	} else if (cell == XB_CELL_CYCLE || cell == XB_CELL_HOLD ||
+	           cell >= XB_LABEL_CHORD_1) {
+		return NULL;
+	} else {
+		label = g_Profile.label[g_Layer][cell];
+		snprintf(prefix, prefix_bytes, "%s", xb_source_label(cell));
+	}
+	return label[0] != 0 ? label : NULL;
+}
+
 /* Refresh every pad button's caption with what it is bound to. */
 static void xb_pad_refresh(HWND dlg)
 {
 	u32 i;
 
+	EnableWindow(GetDlgItem(dlg, IDC_LABELS),
+	             g_ProfileLoaded ? TRUE : FALSE);
+
 	for (i = 0; i < XB_PAD_CELLS; i++) {
-		u8   cell = xb_cell(i);
-		HWND w    = GetDlgItem(dlg, (int)(IDC_PAD_BASE + i));
-		char caption[128];
+		u8          cell = xb_cell(i);
+		HWND        w    = GetDlgItem(dlg, (int)(IDC_PAD_BASE + i));
+		char        caption[128];
+		char        prefix[32];
+		const char *named = NULL;
 
 		if (cell == XB_CELL_NONE || w == NULL) {
 			continue;
 		}
 
-		if (cell == XB_CELL_STICK_L || cell == XB_CELL_STICK_R) {
+		if (g_ShowLabels && g_ProfileLoaded) {
+			named = xb_cell_label(cell, prefix, sizeof(prefix));
+		}
+
+		if (named != NULL) {
+			snprintf(caption, sizeof(caption), "%s : %s", prefix, named);
+		} else if (cell == XB_CELL_STICK_L || cell == XB_CELL_STICK_R) {
 			/* A STICK SHOWS ITS MODE, not a binding: it has none. */
 			u32         which = (cell == XB_CELL_STICK_L) ? 0u : 1u;
 			const char *mode  = xb_value_to_name(
@@ -789,6 +836,13 @@ static INT_PTR CALLBACK xb_main_proc(HWND dlg, UINT msg, WPARAM wp,
 			}
 		}
 
+		/* Read before the first refresh, which xb_selection_changed
+		 * below is. */
+		g_ShowLabels = GetPrivateProfileIntA("view", "labels", 0,
+		                                     g_IniPath) != 0;
+		CheckDlgButton(dlg, IDC_LABELS,
+		               g_ShowLabels ? BST_CHECKED : BST_UNCHECKED);
+
 		xb_pad_create(dlg);
 		xb_resize_init(dlg);
 		{
@@ -873,7 +927,9 @@ static INT_PTR CALLBACK xb_main_proc(HWND dlg, UINT msg, WPARAM wp,
 				"F3    Push the configuration to the pad\n"
 				"F4    Clear the pad - back to the driver's own default,\n"
 				"         nothing remapped. The profile is left alone.\n"
-				"F5    Reread the profiles folder\n",
+				"F5    Reread the profiles folder\n"
+				"F6    Labels - show what each control does in the game\n"
+				"         instead of what it is bound to\n",
 				"Keys", MB_OK | MB_ICONINFORMATION);
 			return TRUE;
 
@@ -909,6 +965,31 @@ static INT_PTR CALLBACK xb_main_proc(HWND dlg, UINT msg, WPARAM wp,
 
 		case IDC_REFRESH:
 			xb_refresh(dlg);
+			return TRUE;
+
+		case IDC_LABELS:
+			/*
+			 * F6 ARRIVES AS AN ACCELERATOR, code 1, and an
+			 * accelerator does not tick the box the way a click
+			 * does - so it is ticked here. A disabled box ignores
+			 * the key the same way it ignores the mouse.
+			 */
+			if (code == 1) {
+				if (!IsWindowEnabled(GetDlgItem(dlg, IDC_LABELS))) {
+					return TRUE;
+				}
+				CheckDlgButton(dlg, IDC_LABELS,
+					IsDlgButtonChecked(dlg, IDC_LABELS) == BST_CHECKED
+					? BST_UNCHECKED : BST_CHECKED);
+			} else if (code != BN_CLICKED) {
+				return TRUE;
+			}
+			g_ShowLabels = (IsDlgButtonChecked(dlg, IDC_LABELS)
+				            == BST_CHECKED);
+			WritePrivateProfileStringA("view", "labels",
+				                       g_ShowLabels ? "1" : "0",
+				                       g_IniPath);
+			xb_pad_refresh(dlg);
 			return TRUE;
 
 		case IDC_ADD:

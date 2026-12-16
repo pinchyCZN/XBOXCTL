@@ -26,6 +26,9 @@ BEGIN
     PUSHBUTTON      "A&pply", IDC_APPLY, 50, 208, 38, 14
     PUSHBUTTON      "&Clear", IDC_RESETPAD, 93, 208, 38, 14
 
+    CONTROL         "La&bels", IDC_LABELS, "Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 138, 210, 50, 10
+
     PUSHBUTTON      "&Layer", IDC_TOGGLELAYER, 7, 226, 30, 14
     COMBOBOX        IDC_LAYER, 41, 226, 90, 60,
                     CBS_DROPDOWNLIST | WS_TABSTOP
@@ -42,7 +45,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION |
 CAPTION "Binding"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "", IDC_CONTROL, 7, 7, 252, 8
+    LTEXT           "", IDC_CONTROL, 7, 7, 114, 8
     LTEXT           "&Action", -1, 7, 22, 40, 8
     LISTBOX         IDC_ACTION, 7, 33, 110, 106,
                     LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
@@ -69,6 +72,9 @@ BEGIN
     EDITTEXT        IDC_HARD, 168, 142, 37, 13, ES_AUTOHSCROLL | ES_NUMBER
 
     LTEXT           "", IDC_PREVIEW, 7, 163, 252, 18
+
+    LTEXT           "La&bel", -1, 125, 7, 24, 8
+    EDITTEXT        IDC_LABEL, 150, 5, 109, 12, ES_AUTOHSCROLL
 
     PUSHBUTTON      "C&lear Binding", IDC_CLEAR, 7, 193, 60, 14
     DEFPUSHBUTTON   "OK", IDOK, 155, 193, 50, 14
@@ -105,7 +111,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION |
 CAPTION "Stick"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "", IDC_ST_WHICH, 7, 7, 238, 8
+    LTEXT           "", IDC_ST_WHICH, 7, 7, 150, 8
     LTEXT           "&Mode", -1, 7, 23, 50, 8
     COMBOBOX        IDC_ST_MODE, 60, 20, 90, 60,
                     CBS_DROPDOWNLIST | WS_TABSTOP
@@ -182,6 +188,9 @@ BEGIN
 
     LTEXT           "", IDC_ST_HINT, 7, 220, 238, 26
 
+    LTEXT           "La&bel", -1, 170, 7, 40, 8
+    EDITTEXT        IDC_ST_LABEL, 170, 20, 93, 13, ES_AUTOHSCROLL
+
     PUSHBUTTON      "De&fault", IDC_ST_DEFAULT, 7, 252, 50, 14
     PUSHBUTTON      "Off", IDC_ST_OFF, 61, 252, 38, 14
     PUSHBUTTON      "&Test", IDC_ST_TEST, 103, 252, 38, 14
@@ -227,7 +236,7 @@ BEGIN
     PUSHBUTTON      "Cancel", IDCANCEL, 195, 137, 50, 14
 END
 
-IDD_CHORD DIALOGEX 0, 0, 266, 209
+IDD_CHORD DIALOGEX 0, 0, 266, 224
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION |
       WS_SYSMENU
 CAPTION "Chord"
@@ -262,9 +271,12 @@ BEGIN
 
     LTEXT           "", IDC_CH_PREVIEW, 7, 158, 252, 18
 
-    PUSHBUTTON      "C&lear Chord", IDC_CH_CLEAR, 7, 188, 60, 14
-    DEFPUSHBUTTON   "OK", IDOK, 155, 188, 50, 14
-    PUSHBUTTON      "Cancel", IDCANCEL, 209, 188, 50, 14
+    LTEXT           "La&bel", -1, 7, 184, 24, 8
+    EDITTEXT        IDC_CH_LABEL, 34, 182, 130, 13, ES_AUTOHSCROLL
+
+    PUSHBUTTON      "C&lear Chord", IDC_CH_CLEAR, 7, 203, 60, 14
+    DEFPUSHBUTTON   "OK", IDOK, 155, 203, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 209, 203, 50, 14
 END
 
 IDA_MAIN ACCELERATORS
@@ -274,4 +286,5 @@ BEGIN
     VK_F3,          IDC_APPLY,       VIRTKEY
     VK_F4,          IDC_RESETPAD,    VIRTKEY
     VK_F5,          IDC_REFRESH,     VIRTKEY
+    VK_F6,          IDC_LABELS,      VIRTKEY
 END

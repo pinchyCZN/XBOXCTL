@@ -52,6 +52,45 @@ void xb_curve_build(double y1, double y2, u16 out[CORE_CURVE_POINTS])
 
 
 /* ======================================================================
+ * LABELS
+ * ====================================================================== */
+
+void xb_label_set(char dst[XB_LABEL_MAX + 1], const char *src)
+{
+	char tmp[XB_LABEL_MAX + 1];
+	u32  n = 0;
+	u32  start;
+
+	/*
+	 * FILTER FIRST, THEN CUT. Cutting first would let a run of dropped
+	 * characters shorten the label below what was typed; filtering
+	 * first keeps the first 24 that will actually be written.
+	 *
+	 * Leading spaces are skipped as they arrive, so they do not use up
+	 * room either.
+	 */
+	while (src != NULL && *src != 0 && n < XB_LABEL_MAX) {
+		unsigned char c = (unsigned char)*src++;
+
+		if (c < 0x20 || c > 0x7E || c == '#') {
+			continue;
+		}
+		if (c == ' ' && n == 0) {
+			continue;
+		}
+		tmp[n++] = (char)c;
+	}
+	while (n > 0 && tmp[n - 1] == ' ') {
+		n--;
+	}
+	tmp[n] = 0;
+
+	for (start = 0; start <= n; start++) {
+		dst[start] = tmp[start];
+	}
+}
+
+/* ======================================================================
  * DEFAULTS
  * ====================================================================== */
 
@@ -648,6 +687,63 @@ static int xb_parse_stick(xb_profile *p, int line, char *text,
 	return 1;
 }
 
+/*
+ * A line inside [layer N labels] or [stick labels]: "dup = Call horse".
+ *
+ * '=' AND NOT '->'. A label is not a binding - it does nothing - and
+ * the arrow would send it down the binding parser's road.
+ *
+ * layer < 0 is the stick section, whose keys are left and right.
+ */
+static int xb_parse_label(xb_profile *p, int line, char *text, int layer)
+{
+	char *eq = strchr(text, '=');
+	char *key;
+	char *value;
+	char *end;
+	u32   v;
+
+	if (eq == NULL) {
+		xb_fail(p, line, "a label needs '='");
+		return 0;
+	}
+	*eq   = 0;
+	key   = text;
+	value = eq + 1;
+
+	end = key + strlen(key);
+	while (end > key && (end[-1] == ' ' || end[-1] == '\t')) {
+		*--end = 0;
+	}
+
+	if (layer < 0) {
+		if (strcmp(key, "left") == 0) {
+			xb_label_set(p->stick_label[0], value);
+		} else if (strcmp(key, "right") == 0) {
+			xb_label_set(p->stick_label[1], value);
+		} else {
+			xb_fail(p, line, "a stick label is left or right, not '%s'",
+			        key);
+			return 0;
+		}
+		return 1;
+	}
+
+	if (strcmp(key, "chord1") == 0) {
+		v = XB_LABEL_CHORD_1;
+	} else if (strcmp(key, "chord2") == 0) {
+		v = XB_LABEL_CHORD_1 + 1;
+	} else if (!xb_name_to_value(XB_SOURCES, key, &v) ||
+	           v >= XB_LABEL_CHORD_1) {
+		xb_fail(p, line, "unknown control '%s'", key);
+		return 0;
+	}
+	/* TOO LONG IS CUT, NOT REFUSED. A label is a note to the reader;
+	 * losing a whole profile over one would be out of proportion. */
+	xb_label_set(p->label[layer][v], value);
+	return 1;
+}
+
 int xb_profile_load(xb_profile *p, const char *path)
 {
 	FILE        *f;
@@ -655,7 +751,8 @@ int xb_profile_load(xb_profile *p, const char *path)
 	char        *s;
 	int          line = 0;
 	int          section = 0;   /* 0 none, 1 layer, 2 stick, 3 global,
-	                             * 4 a chord section */
+	                             * 4 a chord section, 5 labels */
+	int          lab_layer = 0; /* -1 for [stick labels] */
 	core_layout *lay = NULL;
 	core_stick  *st = NULL;
 	u32          ch_layer = 0;
@@ -739,6 +836,31 @@ int xb_profile_load(xb_profile *p, const char *path)
 				continue;
 			}
 
+			/*
+			 * [layer N labels] AND [stick labels], BEFORE the plain
+			 * layer and stick headers. Those look at the first two
+			 * words only, so [layer 1 labels] would be read as
+			 * [layer 1] and [stick labels] as [stick right].
+			 */
+			if (n == 3 && strcmp(words[0], "layer") == 0 &&
+			    strcmp(words[2], "labels") == 0) {
+				if (!xb_number(words[1], &num) ||
+				    num < 1 || num > CORE_MAX_LAYOUTS) {
+					xb_fail(p, line, "layer must be 1..%d",
+					        CORE_MAX_LAYOUTS);
+					break;
+				}
+				lab_layer = (int)(num - 1);
+				section   = 5;
+				continue;
+			}
+			if (n == 2 && strcmp(words[0], "stick") == 0 &&
+			    strcmp(words[1], "labels") == 0) {
+				lab_layer = -1;
+				section   = 5;
+				continue;
+			}
+
 			if (n >= 1 && strcmp(words[0], "layer") == 0) {
 				if (n < 2 || !xb_number(words[1], &num) ||
 				    num < 1 || num > CORE_MAX_LAYOUTS) {
@@ -775,6 +897,10 @@ int xb_profile_load(xb_profile *p, const char *path)
 		} else if (section == 4) {
 			if (!xb_parse_chord_line(p, line, s, ch_layer, ch_slot,
 			                         ch_all, ch_action)) {
+				break;
+			}
+		} else if (section == 5) {
+			if (!xb_parse_label(p, line, s, lab_layer)) {
 				break;
 			}
 		} else if (section == 3) {
@@ -1258,6 +1384,17 @@ int xb_profile_save(const xb_profile *p, const char *path)
 		}
 	}
 
+	/* Stick labels, only when there are any - most profiles have none. */
+	if (p->stick_label[0][0] != 0 || p->stick_label[1][0] != 0) {
+		fprintf(f, "\n[stick labels]\n");
+		for (i = 0; i < CORE_STICK_COUNT; i++) {
+			if (p->stick_label[i][0] != 0) {
+				fprintf(f, "%s = %s\n", i == 0 ? "left" : "right",
+				        p->stick_label[i]);
+			}
+		}
+	}
+
 	/*
 	 * THE LAYER CONTROLS FIRST, AND NOT PER LAYER. They are written
 	 * into every layer by the loader, so writing them once is the only
@@ -1342,6 +1479,36 @@ int xb_profile_save(const xb_profile *p, const char *path)
 			if (b.action != CORE_ACT_NONE) {
 				xb_action_text(&b, text, sizeof(text));
 				fprintf(f, "action = %s\n", text);
+			}
+		}
+
+		/* This layer's labels, in source order, chords last. */
+		{
+			int header = 0;
+
+			for (i = 0; i < XB_LABEL_SLOTS; i++) {
+				const char *name;
+				char        chord[8];
+
+				if (p->label[lay][i][0] == 0) {
+					continue;
+				}
+				if (i >= XB_LABEL_CHORD_1) {
+					snprintf(chord, sizeof(chord), "chord%u",
+					         (unsigned)(i - XB_LABEL_CHORD_1 + 1));
+					name = chord;
+				} else {
+					name = xb_value_to_name(XB_SOURCES, i);
+					if (name == NULL) {
+						continue;
+					}
+				}
+				if (!header) {
+					fprintf(f, "\n[layer %u labels]\n",
+					        (unsigned)(lay + 1));
+					header = 1;
+				}
+				fprintf(f, "%s = %s\n", name, p->label[lay][i]);
 			}
 		}
 	}

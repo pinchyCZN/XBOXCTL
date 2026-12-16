@@ -94,11 +94,41 @@ void xb_curve_build(double y1, double y2, u16 out[CORE_CURVE_POINTS]);
  * PROFILE TEXT - profile.c
  * ====================================================================== */
 
+/*
+ * LABELS - what a person says a control does in the game, "Call horse"
+ * rather than "key h". The configurator's own: the driver never sees
+ * one and the blob has nowhere to put it, so they live beside cfg and
+ * not in it.
+ *
+ * PER LAYER, because a control does something different in each. The
+ * pad sources take their CORE_SA_* index and the two chord buttons sit
+ * after them. The sticks are separate and NOT per layer, because a
+ * stick's mode is not.
+ *
+ * TWO CHORD LABELS, which is XB_CHORD_BUTTONS below - that is declared
+ * further down, after this struct needs the number.
+ *
+ * An empty string is "no label".
+ */
+#define XB_LABEL_MAX        24
+#define XB_LABEL_CHORD_1    (CORE_SA_GUIDE + 1)
+#define XB_LABEL_SLOTS      (XB_LABEL_CHORD_1 + 2)
+
 typedef struct _xb_profile {
 	core_config cfg;
+	char        label[CORE_MAX_LAYOUTS][XB_LABEL_SLOTS][XB_LABEL_MAX + 1];
+	char        stick_label[CORE_STICK_COUNT][XB_LABEL_MAX + 1];
 	char        error[256];     /* why a load failed */
 	int         error_line;
 } xb_profile;
+
+/*
+ * Store a label as it is written: printable ASCII only, '#' dropped (it
+ * starts a comment in the profile text), ends trimmed and cut to
+ * XB_LABEL_MAX. The loader and every dialog that edits one go through
+ * this, so a hand-edited file and a typed label end up the same.
+ */
+void xb_label_set(char dst[XB_LABEL_MAX + 1], const char *src);
 
 /* Start from the built-in default - a stock pad with nothing remapped. */
 void xb_profile_defaults(xb_profile *p);
